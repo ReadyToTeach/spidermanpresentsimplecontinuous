@@ -1,0 +1,223 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Alice&family=Amatic+SC:wght@700&family=Bad+Script&family=Caveat:wght@700&family=Comfortaa:wght@700&family=Jura:wght@700&family=Kurale&family=Lobster&family=Montserrat:wght@600;800&family=Neucha&family=Oswald:wght@500;700&family=Pacifico&family=Roboto:wght@500;700&family=Rubik:wght@500;700&family=Russo+One&display=swap');
+    
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; touch-action: none; font-family: 'Montserrat', sans-serif;}
+    * { box-sizing: border-box !important; -webkit-tap-highlight-color: transparent;}
+    
+    #game-bg { position: absolute; inset: 0; width: 100%; height: 100%; background: url('https://i.postimg.cc/k5RcsH5w/FON-(28).png') bottom center/cover no-repeat; z-index: 0; transition: background-position-y 0.8s ease-in-out; }
+    #world-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10;}
+
+    #ui-bar { position: absolute; top: 0; left: 0; right: 0; padding: 15px 20px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 50;}
+    .lives-box { display: flex; gap: 8px; flex-wrap: wrap; max-width: 50%; }
+    .life-icon { width: 35px; height: 35px; background: url('https://i.postimg.cc/kXwzgN08/Kids-Box-Cards-2-(1).png') center/contain no-repeat; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); transition: 0.3s;}
+    .life-icon.lost { opacity: 0; transform: scale(0.2); }
+    
+    .right-controls { display: flex; gap: 15px; align-items: flex-start; }
+    .buttons-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+    
+    .counter-box { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 10px #000, 0 2px 5px #000; line-height: 40px; margin-top: -2px;}
+    .timer-box { font-size: 26px; font-weight: 800; color: #fff; text-shadow: 0 0 10px #000, 0 2px 5px #000; display: block; line-height: 40px; margin-top: -2px;}
+    
+    .control-btn { background: rgba(0,0,0,0.5); border: 2px solid #fff; color: #fff; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; transition: 0.2s;}
+    #btn-pause { display: flex; font-size: 14px; }
+    
+    #question-banner { position: absolute; top: 5%; left: 50%; transform: translateX(-50%); width: 90%; max-width: 650px; background: rgba(0,0,0,0.7); border: 3px solid rgba(255,255,255,0.2); border-radius: 25px; padding: 15px 30px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 40; transition: 0.5s; backdrop-filter: blur(3px);}
+    #question-banner.hidden { opacity: 0; transform: translate(-50%, -20px); pointer-events: none; }
+    #question-text { font-family: 'Montserrat', sans-serif !important; color: #ffffff !important; font-size: clamp(18px, 3.5vw, 26px) !important; text-shadow: 0 2px 5px rgba(0,0,0,0.8) !important; line-height: 1.3 !important;}
+
+    #platforms-layer { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.3s;}
+    
+    .platform-wrap { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transform: translateX(-50%); cursor: pointer; min-width: 225px; z-index: 20;}
+    
+    .platform-text { font-family: 'Montserrat', sans-serif !important; color: #ffffff !important; font-size: 18px !important; font-weight: 800 !important; background: rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; margin-bottom: -5px; text-align: center; z-index: 22; pointer-events: none; transition: 0.2s; white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); text-shadow: 0 2px 4px rgba(0,0,0,0.8) !important; }
+    
+    .platform-img { width: 225px; height: 135px; background: url('https://i.postimg.cc/hvXg1yWZ/1-(7).png') center/contain no-repeat; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.4)); transition: 0.2s; z-index: 21; }
+    
+    .platform-wrap:hover .platform-img { transform: scale(1.05); filter: drop-shadow(0 15px 15px rgba(0,0,0,0.6));}
+    
+    
+    .platform-text { border-color: #a29bfe !important; box-shadow: 0 0 15px #a29bfe, inset 0 0 8px #a29bfe !important; }
+    .platform-text.correct-ans { color: #2ecc71 !important; border-color: #2ecc71 !important; box-shadow: 0 0 20px rgba(46, 204, 113, 0.8), inset 0 0 10px rgba(46, 204, 113, 0.5) !important; transform: scale(1.1);}
+    .platform-text.wrong-ans { color: #ff4757 !important; border-color: #ff4757 !important; box-shadow: 0 0 20px rgba(255, 71, 87, 0.8), inset 0 0 10px rgba(255, 71, 87, 0.5) !important; transform: scale(1.1);}
+    
+
+    #character { position: absolute; left: 50%; width: 121px; height: 155px; background: url('https://i.postimg.cc/x86JcFGF/df68kzv-d3175935-7723-4f90-8e27-962abab53948.png') center/contain no-repeat; z-index: 30; margin-left: calc(-121px / 2); filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5)); --dir: 1; }
+    
+    .state-idle { transition: bottom 0.5s cubic-bezier(0.25, 1, 0.5, 1), left 0.5s linear, transform 0.2s; transform: scaleX(var(--dir)); opacity: 1; }
+    .state-cam-drop { transition: bottom 0.8s ease-in-out; transform: scaleX(var(--dir)); opacity: 1; }
+    .state-fall { transition: bottom 1s cubic-bezier(0.55, 0.085, 0.68, 0.53), transform 1s ease-in, opacity 1s ease-in; transform: scaleX(var(--dir)) rotate(720deg) scale(0.2); opacity: 0; }
+
+    .elt-screen { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; padding: 20px !important; z-index: 1000 !important; transition: opacity 0.5s !important;}
+    #screen-start { background: rgba(0,0,0,0.7) !important; backdrop-filter: blur(5px); }
+    #screen-win { background: rgba(0,0,0,0.85) !important; }
+    #screen-over { background: rgba(20,0,0,0.9) !important; }
+    .elt-hidden { display: none !important; opacity: 0 !important; pointer-events: none !important;}
+
+    .screen-img { width: 280px; height: 280px; object-fit: contain; margin-bottom: 25px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); }
+    .win-img { animation: floatImg 3s ease-in-out infinite; }
+    .lose-img { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: drop-shadow(0 0 30px rgba(229,9,20,0.8)); }
+
+    .elt-title-huge { font-family: 'Montserrat', sans-serif !important; color: #fff !important; font-weight: 800; font-size: clamp(25px, 4vw, 45px); padding: 15px 30px !important; border-radius: 20px; border: 3px solid #fff; margin-bottom: 40px !important; box-shadow: 0 0 30px rgba(255,255,255,0.5); text-align: center; background: rgba(0,0,0,0.5); text-transform: uppercase; }
+    
+    .elt-btn-huge { font-family: 'Montserrat', sans-serif !important; font-weight: 900 !important; font-size: clamp(22px, 5vw, 36px) !important; cursor: pointer !important; transition: 0.3s !important; z-index: 10; color: #fff !important; text-shadow: 0 2px 5px rgba(0,0,0,0.8) !important; display: flex; align-items: center; justify-content: center; text-align: center;
+        background: #121982 !important; border: 3px solid #fff !important; border-radius: 30px !important; box-shadow: 0 5px 20px rgba(0,0,0,0.8) !important; min-width: 320px; padding: 20px 60px !important;
+    }
+    
+    .elt-btn-huge:hover { transform: scale(1.1) !important; background: #fff !important; color: #000 !important; text-shadow: none !important; }
+    
+        .elt-restart-btn { 
+        font-family: 'Montserrat', sans-serif !important; 
+        font-weight: 900 !important; 
+        font-size: clamp(22px, 4.5vw, 34px) !important; 
+        cursor: pointer !important; 
+        transition: 0.3s all ease !important; 
+        z-index: 10; 
+        color: #ffffff !important; 
+        text-transform: uppercase !important; 
+        letter-spacing: 2px !important;
+        background: rgba(0, 0, 0, 0.55) !important;
+        border: 2px solid #a29bfe !important;
+        border-radius: 40px !important;
+        padding: 12px 40px !important;
+        box-shadow: 0 0 20px #a29bfe, inset 0 0 10px #a29bfe !important;
+        text-shadow: 0 0 10px #a29bfe, 0 0 20px #a29bfe, 0 2px 4px rgba(0,0,0,0.8) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        outline: none !important;
+    }
+    .elt-restart-btn:hover { 
+        transform: scale(1.08) !important; 
+        background: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 0 30px #a29bfe, inset 0 0 15px #a29bfe !important;
+        text-shadow: 0 0 15px #fff, 0 0 25px #a29bfe !important;
+    }
+
+    .screen-msg { color: #fff; font-size: clamp(30px, 5vw, 50px); font-weight: 900; margin-bottom: 40px; text-align: center; text-transform: uppercase; z-index: 10;}
+    #screen-win .screen-msg { color: #ffd700; text-shadow: 0 0 20px #ffd700;}
+    #screen-over .screen-msg { color: #ff4757; text-shadow: 0 0 20px #ff4757;}
+</style>
+</head>
+<body>
+
+<div id="game-bg"></div>
+
+<div id="world-container">
+    <div id="ui-bar"><div class="lives-box" id="lives-box"><div class="life-icon"></div><div class="life-icon"></div><div class="life-icon"></div></div><div class="right-controls"><div class="counter-box" id="q-counter"></div><div class="timer-box" id="timer">00:00</div><div class="buttons-col"><div class="control-btn" id="btn-audio">🔊</div><div class="control-btn" id="btn-pause">⏸️</div></div></div></div>
+    <div id="question-banner"><div id="question-text">Question</div></div>
+    <div id="platforms-layer"></div>
+    <div id="character" class="state-idle" style="bottom: 2%;"></div>
+</div>
+
+<div id="screen-start" class="elt-screen"><div class="elt-title-huge">Help Spider-Man jump from rooftop to rooftop!  Choose the correct verb form: Present Simple or Present Continuous.</div><button class="elt-btn-huge" id="btn-start"></button></div>
+<div id="screen-over" class="elt-screen elt-hidden"><img src="https://i.postimg.cc/26wF7GFK/Kids-Box-Cards-2-(4).png" class="screen-img lose-img"><div class="screen-msg">GAME OVER!</div><button class="elt-restart-btn" id="btn-try"></button></div>
+<div id="screen-win" class="elt-screen elt-hidden"><img src="https://i.postimg.cc/X7FhwSBF/1795091179074-90d85dc8-5512-414d-9015-84a70341171c-01a1f3c4-3462-707d-b074-518a0d365655.webp" class="screen-img win-img"><div class="screen-msg">YOU REACHED the building!</div><button class="elt-restart-btn" id="btn-win-restart"></button></div>
+
+<script>
+(function(){
+    const dict = { EN: { start: "START", restart: "PLAY AGAIN" }, RU: { start: "ИГРАТЬ", restart: "ЗАНОВО" }, ES: { start: "JUGAR", restart: "REINICIAR" }, FR: { start: "JOUER", restart: "REJOUER" }, DE: { start: "START", restart: "NEUSTART" }, IT: { start: "INIZIA", restart: "RIPROVA" } };
+    const langDict = dict['EN'] || dict['EN'];
+    const customStart = "";
+    const customRestart = "";
+    const startBtnLabel = customStart.trim() !== "" ? customStart : ("" !== "" ? "" : langDict.start);
+    const restartBtnLabel = customRestart.trim() !== "" ? customRestart : langDict.restart;
+
+    document.getElementById('btn-start').innerText = startBtnLabel;
+    document.getElementById('btn-win-restart').innerText = restartBtnLabel;
+    document.getElementById('btn-try').innerText = restartBtnLabel;
+    const TASKS = [{"q":"Spider-Man usually _____ (help) people in New York.","correct":"helps","wrongs":["help","is helping","do helping"]},{"q":"Look! Mary Jane _____ (take) pictures of Spider-Man!","correct":"is taking","wrongs":["takes","take","took"]},{"q":"Children around the world _____ (decorate) Christmas trees right now.","correct":"are decorating","wrongs":["decorate","is decorating","are decorated"]},{"q":"Spider-Man knows where Green Goblin _____ (hide).","correct":"is hiding","wrongs":["hide","hides","is hidding"]},{"q":"Green Goblin and his friends _____ (plan) something dangerous at the moment.","correct":"are planning","wrongs":["is planing","plan","plans"]},{"q":"Mary Jane _____ (not / believe) Peter's stories.","correct":"doesn't believe","wrongs":["isn't believing","isn't believe","don't believe"]},{"q":"Peter _____ (want) to catch Green Goblin and celebrate Christmas with Mary Jane.","correct":"wants","wrongs":["is wanting","is wanted","want"]},{"q":"Spider-Man _____  (not / give up). He is looking for Green Goblin.","correct":"isn't giving up","wrongs":["doesn't give up","isn't give up","doesn't giving up"]},{"q":"Green Goblin _____   (think) that stealing the Christmas tree is funny.","correct":"thinks","wrongs":["think","is thinking","is thought"]},{"q":"Hooray! Peter _____ (see) the building now.","correct":"sees","wrongs":["see","is seeing","is seen"]}];
+    const USE_TIMER = true;
+    const TIME_LIMIT = 30;
+    const MAX_LIVES = 3;
+    const CHAR_OFFSET = 4;
+    let currentLvl = 0, lives = MAX_LIVES, timerInt = null, timeLeft = TIME_LIMIT, isJumping = false, isPaused = false, bgScrollPos = 0;
+    let currentBaseLeft = 50, currentBaseText = "START";
+    const BASE_BOTTOM = 2;
+    const HAS_BG_MUSIC = false;
+    const bgMusic = HAS_BG_MUSIC ? new Audio('') : null; 
+    if(bgMusic) { bgMusic.loop = true; bgMusic.volume = 0.3; }
+    const sfxJump = new Audio('https://archive.org/download/cute-and-lively-jump-sound/cute-and-lively-jump-sound.mp3'); sfxJump.volume = 0.8;
+    const sfxFall = new Audio('https://archive.org/download/bu-bu--multyashnyiy-proval/bu-bu--multyashnyiy-proval.mp3'); sfxFall.volume = 0.8;
+    const sfxCorrect = new Audio('https://archive.org/download/cartoon-button-click-sound/cartoon-button-click-sound.mp3'); sfxCorrect.volume = 0.8; 
+    const sfxFinalWin = new Audio(''); sfxFinalWin.volume = 0.9; 
+    let isMuted = false;
+    const gameBg = document.getElementById('game-bg'), charEl = document.getElementById('character'), platLayer = document.getElementById('platforms-layer'), qBanner = document.getElementById('question-banner'), qText = document.getElementById('question-text'), livesBox = document.getElementById('lives-box'), timerBox = document.getElementById('timer'), qCounter = document.getElementById('q-counter'), audioBtn = document.getElementById('btn-audio'), pauseBtn = document.getElementById('btn-pause');
+    
+    document.getElementById('btn-start').onclick = startGame;
+    document.getElementById('btn-try').onclick = startGame;
+    document.getElementById('btn-win-restart').onclick = startGame;
+    audioBtn.onclick = () => { isMuted = !isMuted; audioBtn.innerText = isMuted ? '🔇' : '🔊'; if(isMuted) { if(bgMusic) bgMusic.pause(); sfxFinalWin.pause(); } else { if(document.getElementById('screen-win').classList.contains('elt-hidden') && bgMusic) bgMusic.play().catch(e=>{}); } };
+    pauseBtn.onclick = () => { if(!USE_TIMER || isJumping) return; isPaused = !isPaused; pauseBtn.innerText = isPaused ? '▶️' : '⏸️'; if(isPaused) { platLayer.style.opacity = '0'; platLayer.style.pointerEvents = 'none'; qBanner.style.opacity = '0'; } else { platLayer.style.opacity = '1'; platLayer.style.pointerEvents = 'auto'; qBanner.style.opacity = '1'; } };
+    
+    function startGame() {
+        document.querySelectorAll('.elt-screen').forEach(el => el.classList.add('elt-hidden'));
+        currentLvl = 0; lives = MAX_LIVES; isJumping = false; isPaused = false; bgScrollPos = 0; currentBaseLeft = 50; currentBaseText = "START";
+        gameBg.style.backgroundPositionY = '0%'; charEl.style.setProperty('--dir', 1); if(pauseBtn) pauseBtn.innerText = '⏸️';
+        platLayer.style.opacity = '1'; platLayer.style.pointerEvents = 'auto'; qBanner.style.opacity = '1';
+        updateLives(); sfxFinalWin.pause(); sfxFinalWin.currentTime = 0; if(!isMuted && bgMusic) bgMusic.play().catch(e=>{});
+        loadLevel(true);
+    }
+    function startLevelTimer() { if(!USE_TIMER) return; timeLeft = TIME_LIMIT; updateTimerDisplay(); clearInterval(timerInt); timerInt = setInterval(tickTimer, 1000); }
+    function tickTimer() { if(isPaused) return; timeLeft--; updateTimerDisplay(); if(timeLeft <= 0) { clearInterval(timerInt); triggerTimeOut(); } }
+    function updateTimerDisplay() { let m = Math.floor(timeLeft / 60).toString().padStart(2, '0'); let s = (timeLeft % 60).toString().padStart(2, '0'); timerBox.innerText = m + ':' + s; timerBox.style.color = timeLeft <= 10 ? '#ff4757' : '#fff'; }
+    function updateLives() { let icons = livesBox.children; for(let i=0; i<MAX_LIVES; i++) { if(i < lives) icons[i].classList.remove('lost'); else icons[i].classList.add('lost'); } }
+    function resetCharacterToBase() { charEl.className = 'state-idle'; charEl.style.transition = 'none'; charEl.style.bottom = (BASE_BOTTOM + CHAR_OFFSET) + '%'; charEl.style.left = currentBaseLeft + '%'; void charEl.offsetWidth; charEl.style.transition = ''; }
+    
+    function loadLevel(isFirstLevel) {
+        if(currentLvl >= TASKS.length) { winGame(); return; }
+        qCounter.innerText = (currentLvl + 1) + ' / ' + TASKS.length;
+        let task = TASKS[currentLvl]; qText.innerText = task.q; qBanner.classList.remove('hidden');
+        platLayer.style.transition = 'none'; platLayer.style.transform = 'translateY(0)'; platLayer.innerHTML = '';
+        
+        let startPlat = createPlatform(currentBaseText, true, currentBaseLeft, BASE_BOTTOM);
+        startPlat.querySelector('.platform-text').style.opacity = '0'; startPlat.style.pointerEvents = 'none'; platLayer.appendChild(startPlat);
+        if(isFirstLevel) resetCharacterToBase();
+        
+        let options = [{t: task.correct, c: true}]; task.wrongs.forEach(w => options.push({t: w, c: false}));
+        options.sort(() => Math.random() - 0.5); let colWidth = 100 / options.length;
+        options.forEach((opt, idx) => { let rx = (idx * colWidth) + (Math.random() * (colWidth - 25)) + 12; let ry = 20 + Math.random() * 30; let pWrap = createPlatform(opt.t, opt.c, rx, ry); pWrap.onclick = () => performJump(pWrap, opt.c, rx, ry, opt.t); platLayer.appendChild(pWrap); });
+        startLevelTimer();
+    }
+
+    function createPlatform(text, isCorrect, x, y) { let pWrap = document.createElement('div'); pWrap.className = 'platform-wrap'; pWrap.dataset.correct = isCorrect; pWrap.style.left = x + '%'; pWrap.style.bottom = y + '%'; let pText = document.createElement('div'); pText.className = 'platform-text'; pText.innerText = text; let pImg = document.createElement('div'); pImg.className = 'platform-img'; pWrap.appendChild(pText); pWrap.appendChild(pImg); return pWrap; }
+    
+    function triggerTimeOut() { if(isJumping || isPaused) return; isJumping = true; if(!isMuted) { sfxFall.currentTime = 0; sfxFall.play(); } charEl.className = 'state-fall'; charEl.style.bottom = '-30%'; lives--; updateLives(); setTimeout(() => { if(lives <= 0) gameOver(); else { resetCharacterToBase(); isJumping = false; startLevelTimer(); } }, 1000); }
+    
+    function performJump(targetPlat, isCorrect, targetX, targetY, platText) {
+        if(isJumping || isPaused) return; isJumping = true; clearInterval(timerInt);
+        let charX = parseFloat(charEl.style.left) || 50; if(targetX < charX) charEl.style.setProperty('--dir', -1); else charEl.style.setProperty('--dir', 1);
+        if(!isMuted) { sfxJump.currentTime = 0; sfxJump.play(); }
+        charEl.className = 'state-idle'; charEl.style.bottom = (targetY + CHAR_OFFSET) + '%'; charEl.style.left = targetX + '%';
+        setTimeout(() => {
+            let txtEl = targetPlat.querySelector('.platform-text');
+            if(isCorrect) {
+                txtEl.classList.add('correct-ans'); currentBaseText = platText; if(!isMuted) { sfxCorrect.currentTime = 0; sfxCorrect.play(); }
+                setTimeout(() => {
+                    qBanner.classList.add('hidden'); let dropDist = targetY - BASE_BOTTOM;
+                    platLayer.style.transition = 'transform 0.8s ease-in-out'; platLayer.style.transform = 'translateY(' + dropDist + 'vh)';
+                    charEl.className = 'state-cam-drop'; charEl.style.bottom = (BASE_BOTTOM + CHAR_OFFSET) + '%';
+                    bgScrollPos += dropDist * 0.4; gameBg.style.backgroundPositionY = bgScrollPos + '%';
+                    setTimeout(() => { currentBaseLeft = targetX; currentLvl++; charEl.className = 'state-idle'; loadLevel(false); isJumping = false; }, 850);
+                }, 350);
+            } else {
+                txtEl.classList.add('wrong-ans'); if(!isMuted) { sfxFall.currentTime = 0; sfxFall.play(); }
+                setTimeout(() => {
+                    charEl.className = 'state-fall'; charEl.style.bottom = '-30%'; lives--; updateLives();
+                    setTimeout(() => { if(lives <= 0) gameOver(); else { resetCharacterToBase(); txtEl.classList.remove('wrong-ans'); isJumping = false; startLevelTimer(); } }, 1000);
+                }, 200);
+            }
+        }, 500);
+    }
+
+    function gameOver() { clearInterval(timerInt); if(bgMusic) bgMusic.pause(); document.getElementById('screen-over').classList.remove('elt-hidden'); }
+    function winGame() { clearInterval(timerInt); if(bgMusic) bgMusic.pause(); if(!isMuted) { sfxFinalWin.currentTime = 0; sfxFinalWin.play(); } document.getElementById('screen-win').classList.remove('elt-hidden'); }
+})();
+</script>
+</body>
+</html>
